@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Your Special Message</title>
+
+<style>
+    body {
+        margin: 0;
+        padding: 25px;
+        background: linear-gradient(135deg, #ffdde1, #ee9ca7);
+        font-family: Arial, sans-serif;
+        text-align: center;
+    }
+
+    h1 {
+        font-size: 32px;
+        color: #000;
+        margin-bottom: 20px;
+    }
+
+    .card {
+        background: rgba(255,255,255,0.7);
+        padding: 20px;
+        margin: auto;
+        width: 90%;
+        max-width: 600px;
+        border-radius: 15px;
+        font-size: 18px;
+        font-weight: bold;
+        line-height: 1.5;
+        color: #000;
+    }
+
+    button {
+        padding: 12px 20px;
+        margin: 10px;
+        border: none;
+        border-radius: 10px;
+        background: #ff4d6d;
+        color: white;
+        font-size: 16px;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background: #d90429;
+    }
+</style>
+</head>
+
+<body>
+
+<h1 id="title">Message</h1>
+
+<div class="card">
+    <p><b>Sender:</b> <span id="sender"></span></p>
+    <p><b>Receiver:</b> <span id="receiver"></span></p>
+    <hr>
+    <p id="message"></p>
+</div>
+
+<button onclick="speakHindi()">🔊 Speak (Hindi)</button>
+<button onclick="downloadText()">📄 Download Text</button>
+<button onclick="downloadVoice()">🎧 Download Voice</button>
+<button onclick="shareWhatsapp()">🟢 WhatsApp Share</button>
+
+<script>
+    // -------- Get URL Data (supports both msg & message) ----------
+    const query = new URLSearchParams(location.search);
+
+    const sender = query.get("sender");
+    const receiver = query.get("receiver");
+    const message = query.get("msg") || query.get("message");
+    const occasion = query.get("occasion");
+
+    document.getElementById("sender").innerText = sender || "Unknown";
+    document.getElementById("receiver").innerText = receiver || "Unknown";
+    document.getElementById("message").innerText = message || "(No message found)";
+    document.getElementById("title").innerText = occasion || "Special Message";
+
+    let finalMessage = message || "";
+
+    // ---------------- HINDI SPEECH ----------------
+    function speakHindi() {
+        if (!finalMessage.trim()) return;
+
+        let speak = new SpeechSynthesisUtterance(finalMessage);
+        speak.lang = "hi-IN";
+        speak.rate = 1;
+
+        speechSynthesis.cancel();
+        speechSynthesis.speak(speak);
+    }
+
+    // ---------------- DOWNLOAD TEXT ----------------
+    function downloadText() {
+        const blob = new Blob([finalMessage], { type: "text/plain" });
+        const link = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = link;
+        a.download = "message.txt";
+        a.click();
+
+        URL.revokeObjectURL(link);
+    }
+
+    // ---------------- DOWNLOAD VOICE MP3 ----------------
+    function downloadVoice() {
+        if (!finalMessage.trim()) return;
+
+        const utter = new SpeechSynthesisUtterance(finalMessage);
+        utter.lang = "hi-IN";
+
+        const audioCtx = new AudioContext();
+        const dest = audioCtx.createMediaStreamDestination();
+        const recorder = new MediaRecorder(dest.stream);
+
+        let chunks = [];
+
+        recorder.ondataavailable = e => chunks.push(e.data);
+        recorder.onstop = () => {
+            const blob = new Blob(chunks, { type: "audio/mp3" });
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "message_voice.mp3";
+            a.click();
+
+            URL.revokeObjectURL(url);
+        };
+
+        // Connect speech to recorder
+        const source = audioCtx.createMediaStreamSource(dest.stream);
+
+        recorder.start();
+        speechSynthesis.speak(utter);
+
+        utter.onend = () => recorder.stop();
+    }
+
+    // ---------------- WHATSAPP SHARE ----------------
+    function shareWhatsapp() {
+        const text =
+`Message for ${receiver} ❤️
+
+${finalMessage}
+
+From: ${sender}`;
+        const url = "https://wa.me/?text=" + encodeURIComponent(text);
+        window.open(url, "_blank");
+    }
+</script>
+
+</body>
+</html>
